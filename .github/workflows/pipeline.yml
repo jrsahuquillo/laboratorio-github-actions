@@ -1,0 +1,59 @@
+name: Pipeline CI/CD
+
+# Se ejecuta con cada push a la rama main
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Crear la página
+        run: python app.py
+
+      - name: Guardar la página
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  test:
+    name: Test
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Ejecutar los tests
+        run: python -m unittest -v
+
+  deploy:
+    name: Deploy
+    needs: test
+    runs-on: ubuntu-24.04
+    # Permisos que pide GitHub Pages para publicar
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - name: Publicar en GitHub Pages
+        id: publicar
+        uses: actions/deploy-pages@v5
